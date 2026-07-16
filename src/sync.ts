@@ -29,8 +29,6 @@ export class ProfileSyncService {
 
   async handleMessage(message: IncomingMessage): Promise<UpsertResult> {
     if (this.seen.has(message.messageId)) {
-      const existing = await this.local.findByPhone(message.from);
-      if (existing) return { action: "duplicate", profile: existing };
       return { action: "ignored", reason: "duplicate_message" };
     }
     this.seen.add(message.messageId);
