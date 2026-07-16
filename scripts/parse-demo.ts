@@ -2,6 +2,7 @@
  * Offline demo: parse a PROFILE message + attachment caption without WhatsApp.
  * Run: npm run parse:demo
  */
+/// <reference types="node" />
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadConfig } from "../src/config.js";

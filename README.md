@@ -8,6 +8,8 @@ A **config-driven WhatsApp plugin** that creates or updates profiles on your ser
 
 Originally built for [SafeWork Global](https://safeworkglobal.com) worker onboarding — and designed so **any platform can use the same plugin** by changing YAML config only. No AI, OCR, or RPA.
 
+**Contents:** [Why](#why-this-exists) · [Features](#what-you-get) · [Use on your platform](#how-to-use-it-on-your-platform) · [Commands](#development-commands) · [Meta setup](#connect-meta-whatsapp) · [API contract](#expected-api-contract-your-platform) · [Troubleshooting](#troubleshooting) · [SafeWork](#safework-global-original-use-case)
+
 ---
 
 ## Why this exists
@@ -132,15 +134,15 @@ Leave `api.enabled: false` to test with the built-in local store (`./data/store.
 
 ```yaml
 whatsapp:
-  verify_token: your-verify-token
-  app_secret: your-app-secret
-  access_token: your-access-token
+  verify_token: your-verify-token   # you invent this; same value in Meta webhook
+  app_secret: your-app-secret       # App settings → Basic
+  access_token: your-access-token   # WhatsApp → API setup
   phone_number_id: "1234567890"
   allowlist:
-    - "9198XXXXXXXX"      # only these numbers can create/update
+    - "9198XXXXXXXX"                # only these numbers may create/update
 ```
 
-You can also set secrets via env (see `.env.example`).
+You can also set secrets via env (see `.env.example`). Env vars override YAML.
 
 ### 4. Run the plugin
 
@@ -158,16 +160,30 @@ Webhook path (default): `http://localhost:8787/webhooks/whatsapp`
 
 ### 5. Connect Meta WhatsApp
 
-1. In [Meta for Developers](https://developers.facebook.com/), create a WhatsApp Cloud API app.
-2. Set the webhook callback URL to your public HTTPS URL, e.g.  
-   `https://sync.yourplatform.com/webhooks/whatsapp`
-3. Use the same verify token as `whatsapp.verify_token`.
-4. Subscribe to message events.
-5. Expose the plugin with a tunnel (dev) or reverse proxy (prod).
+1. In [Meta for Developers](https://developers.facebook.com/), create a WhatsApp Cloud API app (**Integrate with API**).
+2. Complete **Step 1. Try it out** — copy temporary access token + phone number ID; add your personal number as a recipient.
+3. Expose local port `8787` with a tunnel, e.g.:
+
+   ```bash
+   cloudflared tunnel --url http://localhost:8787
+   # or: ngrok http 8787
+   ```
+
+4. In Meta → WhatsApp → **Configuration** → **Webhook**:
+   - Callback URL: `https://<tunnel-host>/webhooks/whatsapp`
+   - Verify token: same as `whatsapp.verify_token`
+   - Click **Verify and save**
+5. In **Webhook fields**, subscribe **`messages`**.
+6. Subscribe your app to the WhatsApp Business Account (required or inbound events may never arrive):
+
+   ```bash
+   curl -X POST "https://graph.facebook.com/v21.0/<WABA_ID>/subscribed_apps" \
+     -H "Authorization: Bearer <ACCESS_TOKEN>"
+   ```
 
 ### 6. Test the full loop
 
-1. From an allowlisted number, send:
+1. From an allowlisted number, **in the WhatsApp app**, message the Meta test / business number:
 
    ```text
    CUSTOMER
@@ -175,15 +191,33 @@ Webhook path (default): `http://localhost:8787/webhooks/whatsapp`
    phone: 9000000001
    ```
 
+   (Meta’s dashboard **Send message** button only sends *to* you — it does not run this plugin.)
+
 2. You should get a WhatsApp reply that the profile was created.
 3. Send a photo with caption `photo` — it attaches to that profile.
 4. Send the same template again with a change → profile updates (matched by phone).
 
-Offline (no WhatsApp) smoke test:
+Offline checks (no WhatsApp needed):
 
 ```bash
-npm run parse:demo
+npm run parse:demo   # parse + local store demo
+npm run test:e2e     # create / update / help / allowlist suite
 ```
+
+---
+
+## Development commands
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Run webhook server with reload (`tsx watch`) |
+| `npm start` | Run compiled `dist/cli.js` |
+| `npm run build` | Compile `src/` → `dist/` (`tsconfig.build.json`) |
+| `npm run typecheck` | Typecheck `src/` + `scripts/` (`tsconfig.json`) |
+| `npm run parse:demo` | Offline PROFILE parse + attachment demo |
+| `npm run test:e2e` | Offline webhook / upsert e2e suite |
+
+Node **20+** required. `@types/node` is a devDependency; root + `scripts/tsconfig.json` load Node types for the IDE.
 
 ---
 
@@ -277,6 +311,19 @@ You can put the full template in a media caption to create the profile and attac
 
 ---
 
+## Troubleshooting
+
+| Symptom | What to check |
+|---------|----------------|
+| Webhook verify fails in Meta | Tunnel URL must end with `/webhooks/whatsapp`; verify token must match config exactly |
+| Phone message never hits the plugin | Subscribe webhook field **`messages`**; run `POST /{WABA_ID}/subscribed_apps`; keep tunnel + `npm run dev` running |
+| `(#131030) Recipient not in allowed list` | Add the recipient under Meta → Try it out; put that number in `whatsapp.allowlist` |
+| Unsigned / `invalid_signature` locally | Real `app_secret` enables HMAC checks — Meta signs production traffic; local curl must send `X-Hub-Signature-256` |
+| Temporary token expired | Copy a fresh token from API setup (or create a long-lived System User token) |
+| IDE: `Cannot find name 'process'` | Run `npm install`; ensure `@types/node` is present; restart the TypeScript server |
+
+---
+
 ## Security checklist
 
 - [ ] Restrict `whatsapp.allowlist` in production  
@@ -296,7 +343,12 @@ config/
     crm-lead.example.yaml        # CRM example
     safework.example.yaml        # SafeWork workers example
 src/                             # plugin core (product-agnostic)
-scripts/parse-demo.ts            # offline demo
+scripts/
+  parse-demo.ts                  # offline parse demo
+  webhook-e2e.ts                 # offline e2e suite
+  tsconfig.json                  # Node types for scripts (IDE)
+tsconfig.json                    # typecheck src + scripts
+tsconfig.build.json              # emit dist/ from src only
 ```
 
 ---
