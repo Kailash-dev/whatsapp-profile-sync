@@ -50,7 +50,7 @@
     "url": "https://github.com/Kailash-dev/whatsapp-profile-sync/issues"
   },
   "homepage": "https://github.com/Kailash-dev/whatsapp-profile-sync#readme",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "yaml": "^2.7.1"
   },

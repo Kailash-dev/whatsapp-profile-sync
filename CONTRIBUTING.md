@@ -29,3 +29,4 @@ npm run parse:demo
 - Keep parsing deterministic (no AI / OCR dependencies).
 - Do not commit secrets, `.env`, or files under `data/`.
 - Add new product examples under `config/presets/` rather than forking the core.
+- **Contributions require maintainer approval.** This is an authorized-use product; see [README — Licensing](./README.md#licensing--authorized-use).
