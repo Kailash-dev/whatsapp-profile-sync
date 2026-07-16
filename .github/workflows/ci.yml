@@ -31,3 +31,6 @@ jobs:
 
       - name: Offline parse demo
         run: npm run parse:demo
+
+      - name: Offline webhook e2e
+        run: npm run test:e2e

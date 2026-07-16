@@ -21,12 +21,12 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "dev": "tsx watch src/cli.ts",
     "start": "node dist/cli.js",
     "parse:demo": "tsx scripts/parse-demo.ts",
     "test:e2e": "tsx scripts/webhook-e2e.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "engines": {
     "node": ">=20"

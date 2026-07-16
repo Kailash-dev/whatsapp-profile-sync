@@ -2,6 +2,7 @@
  * End-to-end webhook simulation (no real WhatsApp / Meta).
  * Run while server is up, or: tsx scripts/webhook-e2e.ts
  */
+/// <reference types="node" />
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { loadConfig } from "../src/config.js";
 import { ProfileSyncService } from "../src/sync.js";
