@@ -1,4 +1,6 @@
-# SafeWork Global preset — entity is locked to worker.
+# Optional preset for SafeWork Global (workers).
+# Copy to config/local.yaml or point CONFIG_PATH here.
+# The core plugin is generic — this file only customizes fields for workers.
 name: safework-worker-whatsapp-sync
 entity: worker
 

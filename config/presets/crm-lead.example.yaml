@@ -1,0 +1,78 @@
+# Example preset: CRM / lead intake (shows the plugin is not worker-specific).
+name: crm-lead-whatsapp-sync
+entity: lead
+
+server:
+  port: 8787
+  path: /webhooks/whatsapp
+
+whatsapp:
+  verify_token: change-me-verify-token
+  app_secret: change-me-app-secret
+  access_token: change-me-access-token
+  phone_number_id: ""
+  allowlist: []
+
+identity:
+  match_field: phone
+  fallback_to_sender: true
+
+templates:
+  LEAD:
+    required:
+      - name
+      - phone
+    optional:
+      - company
+      - email
+      - interest
+      - source
+    map:
+      name: full_name
+      phone: mobile
+      company: company
+      email: email
+      interest: interest
+      source: lead_source
+
+attachments:
+  max_bytes: 10485760
+  allowed_mime:
+    - image/jpeg
+    - image/png
+    - application/pdf
+  slots:
+    business_card:
+      profile_field: documents.business_card
+      accept: [image/jpeg, image/png]
+    brochure:
+      profile_field: documents.brochure
+      accept: [application/pdf]
+
+storage:
+  driver: local
+  local:
+    dir: ./data/uploads
+
+api:
+  enabled: false
+  base_url: https://crm.example.com/api
+  auth_header: Authorization
+  auth_scheme: Bearer
+  token: change-me-api-token
+  find_path: /leads?phone={phone}
+  create_path: /leads
+  update_path: /leads/{id}
+  upload_path: /leads/{id}/documents
+
+local_store:
+  path: ./data/store.json
+
+replies:
+  created: "✅ Lead created ({id})."
+  updated: "✅ Lead updated ({id})."
+  attachment_saved: "✅ Saved {slot} for {phone}."
+  invalid: "❌ Missing: {fields}"
+  unauthorized: "❌ Not allowed."
+  unsupported_media: "❌ Unsupported type for {slot}."
+  help: "Send:\nLEAD\nname: ...\nphone: ...\ncompany: ..."

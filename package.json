@@ -1,12 +1,25 @@
 {
-  "name": "@safework/whatsapp-profile-sync",
-  "version": "0.1.0",
-  "description": "Configurable WhatsApp → profile upsert plugin (workers, media-aware, no AI)",
+  "name": "whatsapp-profile-sync",
+  "version": "0.2.0",
+  "description": "Generic WhatsApp → profile upsert plugin. Config-driven templates, media slots, and HTTP API mapping — use for workers, leads, customers, or any entity.",
   "type": "module",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "bin": {
     "whatsapp-profile-sync": "dist/cli.js"
   },
+  "files": [
+    "dist",
+    "config",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsx watch src/cli.ts",
@@ -20,10 +33,22 @@
   "keywords": [
     "whatsapp",
     "webhook",
-    "worker-profile",
-    "safework",
-    "plugin"
+    "profile-sync",
+    "plugin",
+    "crm",
+    "leads",
+    "workers",
+    "media",
+    "typescript"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kailash-dev/whatsapp-profile-sync.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kailash-dev/whatsapp-profile-sync/issues"
+  },
+  "homepage": "https://github.com/Kailash-dev/whatsapp-profile-sync#readme",
   "license": "MIT",
   "dependencies": {
     "yaml": "^2.7.1"

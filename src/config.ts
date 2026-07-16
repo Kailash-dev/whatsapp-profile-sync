@@ -35,7 +35,7 @@ function applyEnvOverrides(config: PluginConfig): PluginConfig {
   return { ...config, whatsapp: wa, api, server };
 }
 
-export function loadConfig(path = process.env.CONFIG_PATH ?? "./config/safework.example.yaml"): PluginConfig {
+export function loadConfig(path = process.env.CONFIG_PATH ?? "./config/default.example.yaml"): PluginConfig {
   const abs = resolve(path);
   const raw = parseYaml(readFileSync(abs, "utf8")) as Record<string, unknown>;
 
@@ -69,10 +69,6 @@ export function loadConfig(path = process.env.CONFIG_PATH ?? "./config/safework.
   const replies = (raw.replies ?? {}) as Record<string, string>;
 
   const entity = requireString(raw.entity, "entity");
-  // SafeWork freeze: worker entity name stays explicit in config; warn if mismatched name.
-  if (String(raw.name ?? "").includes("safework") && entity !== "worker") {
-    throw new Error('SafeWork configs must set entity: "worker"');
-  }
 
   const config: PluginConfig = {
     name: requireString(raw.name, "name"),
@@ -110,10 +106,10 @@ export function loadConfig(path = process.env.CONFIG_PATH ?? "./config/safework.
       auth_header: typeof api.auth_header === "string" ? api.auth_header : "Authorization",
       auth_scheme: typeof api.auth_scheme === "string" ? api.auth_scheme : "Bearer",
       token: typeof api.token === "string" ? api.token : "",
-      find_path: typeof api.find_path === "string" ? api.find_path : "/workers?phone={phone}",
-      create_path: typeof api.create_path === "string" ? api.create_path : "/workers",
-      update_path: typeof api.update_path === "string" ? api.update_path : "/workers/{id}",
-      upload_path: typeof api.upload_path === "string" ? api.upload_path : "/workers/{id}/documents",
+      find_path: typeof api.find_path === "string" ? api.find_path : "/profiles?phone={phone}",
+      create_path: typeof api.create_path === "string" ? api.create_path : "/profiles",
+      update_path: typeof api.update_path === "string" ? api.update_path : "/profiles/{id}",
+      upload_path: typeof api.upload_path === "string" ? api.upload_path : "/profiles/{id}/documents",
     },
     local_store: {
       path: typeof localStore.path === "string" ? localStore.path : "./data/store.json",

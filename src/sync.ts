@@ -162,7 +162,7 @@ export class ProfileSyncService {
       return { action: "unsupported_media", slot, types: accept };
     }
 
-    // Attach to the worker profile for sender, or phone in caption if present
+    // Attach to the profile for sender, or phone in caption if present
     let phone = message.from;
     if (message.caption) {
       const parsed = parseTemplateMessage(message.caption, this.config);
