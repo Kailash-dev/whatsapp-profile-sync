@@ -25,6 +25,7 @@ npm run parse:demo
 
 ## Scope
 
-- Prefer config-driven behavior over hardcoded product logic.
+- Prefer config-driven behavior over hardcoded product logic — presets belong in `config/`, not `src/`.
 - Keep parsing deterministic (no AI / OCR dependencies).
 - Do not commit secrets, `.env`, or files under `data/`.
+- Add new product examples under `config/presets/` rather than forking the core.

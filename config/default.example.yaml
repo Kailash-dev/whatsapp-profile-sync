@@ -1,0 +1,88 @@
+# Default preset — works for any product.
+# Copy to config/local.yaml and customize entity, templates, map, and API paths.
+name: whatsapp-profile-sync
+entity: profile
+
+server:
+  port: 8787
+  path: /webhooks/whatsapp
+
+whatsapp:
+  verify_token: change-me-verify-token
+  app_secret: change-me-app-secret
+  access_token: change-me-access-token
+  phone_number_id: ""
+  # Empty allowlist = allow all senders (not recommended in production)
+  allowlist: []
+
+identity:
+  match_field: phone
+  fallback_to_sender: true
+
+# First line of a message selects the template (e.g. PROFILE).
+templates:
+  PROFILE:
+    required:
+      - name
+      - phone
+    optional:
+      - email
+      - city
+      - notes
+    map:
+      name: full_name
+      phone: mobile
+      email: email
+      city: city
+      notes: notes
+
+# Media captions: photo | id_document | certificate | resume
+attachments:
+  max_bytes: 10485760 # 10 MB
+  allowed_mime:
+    - image/jpeg
+    - image/png
+    - image/webp
+    - application/pdf
+  slots:
+    photo:
+      profile_field: documents.photo
+      accept: [image/jpeg, image/png, image/webp]
+    id_document:
+      profile_field: documents.id_document
+      accept: [image/jpeg, image/png, image/webp, application/pdf]
+    certificate:
+      profile_field: documents.certificate
+      accept: [image/jpeg, image/png, image/webp, application/pdf]
+    resume:
+      profile_field: documents.resume
+      accept: [application/pdf]
+
+storage:
+  driver: local
+  local:
+    dir: ./data/uploads
+
+api:
+  # Set enabled: true when your product API is ready
+  enabled: false
+  base_url: https://api.example.com
+  auth_header: Authorization
+  auth_scheme: Bearer
+  token: change-me-api-token
+  find_path: /profiles?phone={phone}
+  create_path: /profiles
+  update_path: /profiles/{id}
+  upload_path: /profiles/{id}/documents
+
+local_store:
+  path: ./data/store.json
+
+replies:
+  created: "✅ Profile created ({id}). Attach files with caption: photo | id_document | certificate | resume"
+  updated: "✅ Profile updated ({id})."
+  attachment_saved: "✅ Saved {slot} for {phone}."
+  invalid: "❌ Missing required: {fields}. Send:\nPROFILE\nname: ...\nphone: ..."
+  unauthorized: "❌ This number is not allowed to sync profiles."
+  unsupported_media: "❌ Unsupported file type for {slot}. Allowed: {types}"
+  help: "Send profile details as:\nPROFILE\nname: Jane Doe\nphone: 9876543210\nemail: jane@example.com\n\nThen send photos/PDFs with caption photo, id_document, certificate, or resume."
