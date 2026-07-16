@@ -1,0 +1,36 @@
+{
+  "name": "@safework/whatsapp-profile-sync",
+  "version": "0.1.0",
+  "description": "Configurable WhatsApp → profile upsert plugin (workers, media-aware, no AI)",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "whatsapp-profile-sync": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/cli.ts",
+    "start": "node dist/cli.js",
+    "parse:demo": "tsx scripts/parse-demo.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "whatsapp",
+    "webhook",
+    "worker-profile",
+    "safework",
+    "plugin"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "^2.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
