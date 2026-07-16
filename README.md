@@ -1,43 +1,109 @@
 # WhatsApp Profile Sync
 
 [![CI](https://github.com/Kailash-dev/whatsapp-profile-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Kailash-dev/whatsapp-profile-sync/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](./package.json)
+[![License](https://img.shields.io/badge/license-authorized%20use%20only-red.svg)](./LICENSE)
 
-A **config-driven WhatsApp plugin** that creates or updates profiles on your server when someone sends details (and photos / PDFs) on WhatsApp.
+**WhatsApp Profile Sync** is an independent integration product that turns structured WhatsApp messages—and attached photos or PDFs—into create-or-update profile operations on your backend.
 
-Originally built for [SafeWork Global](https://safeworkglobal.com) worker onboarding — and designed so **any platform can use the same plugin** by changing YAML config only. No AI, OCR, or RPA.
+It was **originally built for [SafeWork Global](https://safeworkglobal.com)** worker onboarding and is now maintained as a **standalone, config-driven plugin** for agencies, integrators, and product teams. No AI, OCR, or RPA.
 
-**Contents:** [Why](#why-this-exists) · [Features](#what-you-get) · [Use on your platform](#how-to-use-it-on-your-platform) · [Commands](#development-commands) · [Meta setup](#connect-meta-whatsapp) · [API contract](#expected-api-contract-your-platform) · [Troubleshooting](#troubleshooting) · [SafeWork](#safework-global-original-use-case)
+| | |
+|---|---|
+| **Product** | WhatsApp → profile upsert connector |
+| **Origin** | SafeWork Global (workforce onboarding POC) |
+| **Status** | POC validated · production enhancements planned |
+| **Model** | Authorized deployment only (see [licensing](#licensing--authorized-use)) |
 
----
-
-## Why this exists
-
-On SafeWork Global, staff / centres share worker details on WhatsApp. This plugin turns those messages into worker profiles on the server (create if missing, update if the phone already exists), including certificates and photos.
-
-The same flow works for **your** product: leads, customers, patients, students, freelancers — whatever you call a “profile”. You map WhatsApp fields → your API fields in config. You do not fork the core.
-
----
-
-## What you get
-
-| Capability | Detail |
-|------------|--------|
-| Inbound WhatsApp | Meta Cloud API webhook |
-| Structured text | Deterministic `TEMPLATE` + `key: value` lines |
-| Media | Images & PDFs via caption slots |
-| Upsert | Find by phone → update, else create |
-| Your backend | HTTP API hooks, or local JSON for testing |
-| Product logic | Lives in YAML presets — not hardcoded |
+**Contents:** [Overview](#overview) · [Who it's for](#who-its-for) · [How it works](#how-it-works) · [Setup](#setup-guide) · [Access control](#access-control) · [API contract](#backend-api-contract) · [Commands](#development-commands) · [Troubleshooting](#troubleshooting) · [SafeWork preset](#safework-global-reference-deployment) · [License](#licensing--authorized-use)
 
 ---
 
-## How to use it on your platform
+## Overview
 
-Follow these steps whether you are SafeWork or another product.
+Staff and field teams already share candidate or customer details on WhatsApp. This product captures that flow in a controlled, repeatable way:
 
-### 1. Get the code
+1. A trusted sender posts a **fixed template** (`PROFILE`, `WORKER`, `LEAD`, …).
+2. The plugin parses fields deterministically and **upserts** by phone.
+3. Optional **media slots** attach photos, certificates, or PDFs.
+4. Data lands in your API—or a local store during POC.
+
+Product-specific rules live in **YAML config**, not in forked code. SafeWork is one preset; CRM leads, clinic intake, or membership onboarding are others.
+
+---
+
+## Who it's for
+
+| Audience | Use case |
+|----------|----------|
+| **Consulting / integration agencies** | White-label WhatsApp intake for client CRMs, HR, or marketplaces |
+| **Workforce & recruitment platforms** | Worker or candidate profiles from WhatsApp (SafeWork-style) |
+| **Operations teams** | Centre staff → server profiles without manual data entry |
+| **Product engineers** | Embed webhook + sync logic via npm package |
+
+**Not a public self-serve SaaS today.** Deployment, resale, and multi-client hosting require **explicit authorization** from the maintainer.
+
+---
+
+## How it works
+
+```text
+WhatsApp (allowlisted sender)
+        │
+        ▼
+Meta Cloud API webhook
+        │
+        ▼
+WhatsApp Profile Sync  ──► parse template + download media
+        │
+        ├──► Local store (POC / demo)
+        └──► Your HTTP API (production)
+```
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Ingress** | Meta WhatsApp Cloud API |
+| **Parsing** | Configured `TEMPLATE` + `key: value` lines |
+| **Identity** | Match on phone (configurable) |
+| **Media** | Caption-based slots (`photo`, `certificate`, …) |
+| **Upsert** | Find by phone → update; else create |
+| **Governance** | Sender allowlist + webhook signature verification |
+
+---
+
+## Access control
+
+Access is enforced at **two levels**:
+
+### 1. Product & deployment (commercial)
+
+Use of this software in **production**, **client projects**, **agency resale**, or **hosted multi-tenant offerings** requires **written approval** from the maintainer. Cloning or deploying without authorization is not permitted.
+
+→ See [Licensing & authorized use](#licensing--authorized-use).
+
+### 2. Runtime (technical)
+
+Only WhatsApp numbers in `whatsapp.allowlist` may create or update profiles:
+
+```yaml
+whatsapp:
+  allowlist:
+    - "919549230227"   # E.164 / digits; empty = allow all (dev only)
+```
+
+Combine with Meta recipient allowlists in development mode. Production should always use a **tight allowlist**.
+
+---
+
+## Setup guide
+
+### Prerequisites
+
+- Node.js **20+**
+- Meta WhatsApp Cloud API app ([developers.facebook.com](https://developers.facebook.com/))
+- HTTPS webhook URL (tunnel for local dev; reverse proxy in production)
+
+### 1. Install
 
 ```bash
 git clone https://github.com/Kailash-dev/whatsapp-profile-sync.git
@@ -45,50 +111,48 @@ cd whatsapp-profile-sync
 npm install
 ```
 
-Or install as a dependency later (see [Embed in your app](#embed-in-your-app)).
-
-### 2. Copy a config for your product
+### 2. Configure
 
 ```bash
 cp config/default.example.yaml config/local.yaml
 ```
 
-Pick a starting point:
+| Preset | Path | Typical use |
+|--------|------|-------------|
+| Generic | `config/default.example.yaml` | Any profile entity |
+| CRM leads | `config/presets/crm-lead.example.yaml` | Sales / lead intake |
+| SafeWork workers | `config/presets/safework.example.yaml` | Workforce onboarding |
 
-| Start from | When |
-|------------|------|
-| `config/default.example.yaml` | Generic profiles (recommended for most platforms) |
-| `config/presets/crm-lead.example.yaml` | CRM / sales lead intake |
-| `config/presets/safework.example.yaml` | Worker profiles (SafeWork-style) |
+Edit `config/local.yaml` (gitignored). Secrets can also live in `.env` (see `.env.example`).
 
-`config/local.yaml` is gitignored — keep secrets there.
-
-### 3. Customize the YAML for your domain
-
-Open `config/local.yaml` and set at least:
-
-**A. What you are syncing**
+**Minimum WhatsApp block:**
 
 ```yaml
-name: my-company-whatsapp-sync
-entity: customer          # your name for the record: lead, worker, patient, …
+whatsapp:
+  verify_token: <you-invent-this>
+  app_secret: <meta-app-secret>
+  access_token: <meta-access-token>
+  phone_number_id: "<meta-phone-number-id>"
+  allowlist:
+    - "91XXXXXXXXXX"
 ```
 
-**B. The WhatsApp message template staff will send**
+**Template example:**
 
 ```yaml
+entity: customer
 templates:
-  CUSTOMER:               # first line of the WhatsApp message must be CUSTOMER
+  CUSTOMER:
     required: [name, phone]
     optional: [email, city]
-    map:                  # WhatsApp key → your API / DB field
+    map:
       name: full_name
       phone: mobile
       email: email
       city: city
 ```
 
-Staff will then send:
+Staff send:
 
 ```text
 CUSTOMER
@@ -98,265 +162,199 @@ email: priya@example.com
 city: Pune
 ```
 
-**C. Document / photo slots (optional)**
-
-```yaml
-attachments:
-  slots:
-    photo:
-      profile_field: documents.photo
-      accept: [image/jpeg, image/png]
-    id_proof:
-      profile_field: documents.id_proof
-      accept: [image/jpeg, image/png, application/pdf]
-```
-
-Staff send a file with caption `photo` or `id_proof` (or `document:id_proof`).
-
-**D. Point at your API**
-
-Your backend should support find / create / update by phone (paths are configurable):
-
-```yaml
-api:
-  enabled: true
-  base_url: https://api.yourplatform.com
-  token: YOUR_SERVICE_TOKEN
-  find_path: /customers?phone={phone}
-  create_path: /customers
-  update_path: /customers/{id}
-  upload_path: /customers/{id}/documents
-```
-
-Leave `api.enabled: false` to test with the built-in local store (`./data/store.json`).
-
-**E. WhatsApp credentials + who may write**
-
-```yaml
-whatsapp:
-  verify_token: your-verify-token   # you invent this; same value in Meta webhook
-  app_secret: your-app-secret       # App settings → Basic
-  access_token: your-access-token   # WhatsApp → API setup
-  phone_number_id: "1234567890"
-  allowlist:
-    - "9198XXXXXXXX"                # only these numbers may create/update
-```
-
-You can also set secrets via env (see `.env.example`). Env vars override YAML.
-
-### 4. Run the plugin
+### 3. Run
 
 ```bash
 CONFIG_PATH=./config/local.yaml npm run dev
 ```
 
-Check:
+- Health: `GET http://localhost:8787/health`
+- Webhook: `GET|POST http://localhost:8787/webhooks/whatsapp`
 
-```bash
-curl http://localhost:8787/health
+### 4. Connect Meta
+
+1. Create app → WhatsApp → **Integrate with API**.
+2. **Step 1. Try it out** — token, phone number ID, add test recipients.
+3. Tunnel locally: `cloudflared tunnel --url http://localhost:8787`
+4. Webhook → Callback URL: `https://<host>/webhooks/whatsapp`, verify token = config value.
+5. Subscribe webhook field **`messages`**.
+6. Subscribe app to WABA: `POST /v21.0/{WABA_ID}/subscribed_apps`
+
+### 5. Verify
+
+Message the business/test number **from the WhatsApp app** (not Meta's "Send message" demo):
+
+```text
+CUSTOMER
+name: Test User
+phone: 9000000001
 ```
 
-Webhook path (default): `http://localhost:8787/webhooks/whatsapp`
-
-### 5. Connect Meta WhatsApp
-
-1. In [Meta for Developers](https://developers.facebook.com/), create a WhatsApp Cloud API app (**Integrate with API**).
-2. Complete **Step 1. Try it out** — copy temporary access token + phone number ID; add your personal number as a recipient.
-3. Expose local port `8787` with a tunnel, e.g.:
-
-   ```bash
-   cloudflared tunnel --url http://localhost:8787
-   # or: ngrok http 8787
-   ```
-
-4. In Meta → WhatsApp → **Configuration** → **Webhook**:
-   - Callback URL: `https://<tunnel-host>/webhooks/whatsapp`
-   - Verify token: same as `whatsapp.verify_token`
-   - Click **Verify and save**
-5. In **Webhook fields**, subscribe **`messages`**.
-6. Subscribe your app to the WhatsApp Business Account (required or inbound events may never arrive):
-
-   ```bash
-   curl -X POST "https://graph.facebook.com/v21.0/<WABA_ID>/subscribed_apps" \
-     -H "Authorization: Bearer <ACCESS_TOKEN>"
-   ```
-
-### 6. Test the full loop
-
-1. From an allowlisted number, **in the WhatsApp app**, message the Meta test / business number:
-
-   ```text
-   CUSTOMER
-   name: Test User
-   phone: 9000000001
-   ```
-
-   (Meta’s dashboard **Send message** button only sends *to* you — it does not run this plugin.)
-
-2. You should get a WhatsApp reply that the profile was created.
-3. Send a photo with caption `photo` — it attaches to that profile.
-4. Send the same template again with a change → profile updates (matched by phone).
-
-Offline checks (no WhatsApp needed):
+Offline:
 
 ```bash
-npm run parse:demo   # parse + local store demo
-npm run test:e2e     # create / update / help / allowlist suite
+npm run parse:demo
+npm run test:e2e
 ```
+
+---
+
+## Backend API contract
+
+When `api.enabled: true`:
+
+| Action | Method | Path | Notes |
+|--------|--------|------|--------|
+| Find | `GET` | `find_path` (`{phone}`) | Return object with `id`, or empty / 404 |
+| Create | `POST` | `create_path` | Body: mapped fields + `phone` + `source: "whatsapp"` |
+| Update | `PATCH` | `update_path` (`{id}`) | Body: mapped fields |
+| Upload | `POST` multipart | `upload_path` (`{id}`) | `slot`, `field`, `file` |
+
+Default auth: `Authorization: Bearer <token>` (configurable).
 
 ---
 
 ## Development commands
 
-| Command | Purpose |
-|---------|---------|
-| `npm run dev` | Run webhook server with reload (`tsx watch`) |
-| `npm start` | Run compiled `dist/cli.js` |
-| `npm run build` | Compile `src/` → `dist/` (`tsconfig.build.json`) |
-| `npm run typecheck` | Typecheck `src/` + `scripts/` (`tsconfig.json`) |
-| `npm run parse:demo` | Offline PROFILE parse + attachment demo |
-| `npm run test:e2e` | Offline webhook / upsert e2e suite |
-
-Node **20+** required. `@types/node` is a devDependency; root + `scripts/tsconfig.json` load Node types for the IDE.
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Webhook server with hot reload |
+| `npm start` | Run compiled server |
+| `npm run build` | Compile `src/` → `dist/` |
+| `npm run typecheck` | Typecheck `src/` + `scripts/` |
+| `npm run parse:demo` | Offline parse + storage demo |
+| `npm run test:e2e` | Offline webhook e2e suite |
 
 ---
 
-## Expected API contract (your platform)
-
-When `api.enabled: true`, the plugin calls your HTTP API like this:
-
-| Action | Method | Path template | Notes |
-|--------|--------|---------------|--------|
-| Find | `GET` | `find_path` with `{phone}` | Return one object with `id`, or `404` / empty |
-| Create | `POST` | `create_path` | JSON body includes mapped fields + `phone` + `source: "whatsapp"` |
-| Update | `PATCH` | `update_path` with `{id}` | JSON body = mapped fields |
-| Upload (optional) | `POST` multipart | `upload_path` with `{id}` | Fields: `slot`, `field`, `file` |
-
-Auth header defaults to `Authorization: Bearer <token>` (configurable).
-
-You only need to expose these endpoints on **your** stack (Node, Laravel, Django, etc.). The plugin does not care about your framework.
-
----
-
-## Embed in your app
-
-Run standalone (above), or import as a library:
-
-```bash
-npm install whatsapp-profile-sync
-```
+## Embed as a library
 
 ```ts
-import {
-  loadConfig,
-  ProfileSyncService,
-  startServer,
-} from "whatsapp-profile-sync";
+import { loadConfig, ProfileSyncService, startServer } from "whatsapp-profile-sync";
 
 const config = loadConfig("./config/local.yaml");
-
-// A) Built-in webhook server
 startServer(config);
 
-// B) Wire into your own HTTP framework
+// or embed:
 const sync = new ProfileSyncService(config);
-await sync.handleMessage(parsedWhatsAppMessage);
+await sync.handleMessage(incomingMessage);
 ```
+
+Authorized npm distribution and commercial embedding are subject to the same [licensing terms](#licensing--authorized-use).
 
 ---
 
-## SafeWork Global (original use case)
+## SafeWork Global (reference deployment)
 
-If you are running this for SafeWork workers:
+SafeWork Global was the **first production intent** for this product: staff and centres send worker details on WhatsApp; the platform upserts worker profiles and documents.
 
 ```bash
 cp config/presets/safework.example.yaml config/local.yaml
-# set WhatsApp secrets + allowlist + API when ready
 CONFIG_PATH=./config/local.yaml npm run dev
 ```
 
-That preset uses:
+| Item | Value |
+|------|--------|
+| Entity | `worker` |
+| Template | `WORKER` |
+| Media slots | `passport_photo`, `trade_certificate`, `resume`, … |
 
-- `entity: worker`
-- Template `WORKER` (name, phone, skill, …)
-- Slots like `passport_photo`, `trade_certificate`, `resume`
-
-Same plugin code — only the preset differs.
+SafeWork remains a **reference customer and preset**, not the owner of the product. The core plugin is entity-agnostic.
 
 ---
 
-## Message & media cheat sheet
+## Message & media reference
 
 **Text**
 
 ```text
-<TEMPLATE_NAME>
-field: value
+<TEMPLATE>
 field: value
 ```
 
-**Media caption** (must match a configured slot)
+**Media caption** — must match a configured slot:
 
 ```text
-photo
+certificate
 ```
 
-or
-
-```text
-document:certificate
-```
-
-You can put the full template in a media caption to create the profile and attach the file in one message.
+or `document:certificate`. Full template text can appear in a media caption to create + attach in one message.
 
 ---
 
 ## Troubleshooting
 
-| Symptom | What to check |
-|---------|----------------|
-| Webhook verify fails in Meta | Tunnel URL must end with `/webhooks/whatsapp`; verify token must match config exactly |
-| Phone message never hits the plugin | Subscribe webhook field **`messages`**; run `POST /{WABA_ID}/subscribed_apps`; keep tunnel + `npm run dev` running |
-| `(#131030) Recipient not in allowed list` | Add the recipient under Meta → Try it out; put that number in `whatsapp.allowlist` |
-| Unsigned / `invalid_signature` locally | Real `app_secret` enables HMAC checks — Meta signs production traffic; local curl must send `X-Hub-Signature-256` |
-| Temporary token expired | Copy a fresh token from API setup (or create a long-lived System User token) |
-| IDE: `Cannot find name 'process'` | Run `npm install`; ensure `@types/node` is present; restart the TypeScript server |
+| Issue | Fix |
+|-------|-----|
+| Webhook verify fails | URL must include `/webhooks/whatsapp`; token must match config |
+| Inbound messages ignored | Subscribe **`messages`**; subscribe app to WABA; keep tunnel + server running |
+| `#131030` recipient error | Add number in Meta test recipients + `allowlist` |
+| `invalid_signature` | Meta sends signed payloads when `app_secret` is set |
+| Token expired | Refresh from Meta API setup or use System User token |
+| Unauthorized sender | Number not in `whatsapp.allowlist` |
 
 ---
 
 ## Security checklist
 
-- [ ] Restrict `whatsapp.allowlist` in production  
-- [ ] Put secrets in env (`WHATSAPP_*`, `PROFILE_API_TOKEN`), not git  
-- [ ] Use HTTPS for the webhook URL  
-- [ ] Do not commit `config/local.yaml`  
-- [ ] Confirm signature verification (enabled when `app_secret` is not `change-me*`)
+- [ ] Tight `whatsapp.allowlist` in production  
+- [ ] Secrets in env, not git (`config/local.yaml` is gitignored)  
+- [ ] HTTPS webhook only  
+- [ ] HMAC signature verification enabled (real `app_secret`)  
+- [ ] Authorized deployment agreement for client / agency use  
 
 ---
 
-## Project layout
+## Project structure
 
 ```text
 config/
-  default.example.yaml           # start here for any platform
-  presets/
-    crm-lead.example.yaml        # CRM example
-    safework.example.yaml        # SafeWork workers example
-src/                             # plugin core (product-agnostic)
-scripts/
-  parse-demo.ts                  # offline parse demo
-  webhook-e2e.ts                 # offline e2e suite
-  tsconfig.json                  # Node types for scripts (IDE)
-tsconfig.json                    # typecheck src + scripts
-tsconfig.build.json              # emit dist/ from src only
+  default.example.yaml
+  presets/              # safework, crm-lead, …
+src/                    # product-agnostic core
+scripts/                # parse-demo, webhook-e2e
 ```
+
+---
+
+## Roadmap (post-POC)
+
+Planned enhancements for agency and production use:
+
+- Managed hosting and stable webhook URLs  
+- Multi-tenant config per client  
+- Long-lived Meta token / Business verification playbook  
+- Admin audit UI and deployment tooling  
+- Commercial support tiers for integrators  
+
+POC scope is complete; contact the maintainer for production rollout.
+
+---
+
+## Licensing & authorized use
+
+**Copyright © 2026 Kailash-dev. All rights reserved.**
+
+This repository documents a **validated proof of concept**. The software is **not open for unauthorized commercial use, redistribution, resale, or client deployment** without written permission from the maintainer.
+
+| Permitted | Requires authorization |
+|-----------|------------------------|
+| Reviewing this repo with maintainer approval | Production deployment for a client |
+| POC / evaluation agreed in writing | Agency resale or white-label offering |
+| SafeWork Global reference deployment | Multi-tenant hosted service |
+| Contributions by invitation | Publishing forks as competing products |
+
+**To request a license** (agency, integrator, or enterprise deployment):
+
+- Open an issue on [GitHub](https://github.com/Kailash-dev/whatsapp-profile-sync/issues) describing your use case, or  
+- Contact via [SafeWork Global](https://safeworkglobal.com) for workforce-related deployments.
+
+Unauthorized use may violate applicable copyright and contract law.
+
+Technical details: [LICENSE](./LICENSE)
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). New product examples belong under `config/presets/` — keep `src/` generic.
-
-## License
-
-MIT — see [LICENSE](./LICENSE).
+Contributions are welcome **by invitation** or after maintainer approval. See [CONTRIBUTING.md](./CONTRIBUTING.md).

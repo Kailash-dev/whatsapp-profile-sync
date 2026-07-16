@@ -1,21 +1,37 @@
-MIT License
+Proprietary License — WhatsApp Profile Sync
 
-Copyright (c) 2026 Kailash-dev
+Copyright (c) 2026 Kailash-dev. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software and associated documentation (the "Software") are the
+exclusive property of the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+PERMITTED USE
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+You may use, modify, or deploy the Software only with prior written
+authorization from the copyright holder, except where the copyright
+holder has explicitly granted permission for a specific use case
+(including reference deployments such as SafeWork Global).
+
+PROHIBITED WITHOUT AUTHORIZATION
+
+- Commercial deployment for third-party clients
+- Resale, sublicensing, or white-label distribution
+- Hosting as a multi-tenant service for unrelated organizations
+- Redistribution of modified or unmodified copies as a competing product
+
+EVALUATION
+
+Limited evaluation for technical review may be permitted at the
+discretion of the copyright holder. Evaluation does not grant production
+or commercial rights.
+
+DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+CONTACT
+
+For licensing inquiries:
+https://github.com/Kailash-dev/whatsapp-profile-sync/issues
