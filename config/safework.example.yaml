@@ -1,0 +1,102 @@
+# SafeWork Global preset — entity is locked to worker.
+name: safework-worker-whatsapp-sync
+entity: worker
+
+server:
+  port: 8787
+  path: /webhooks/whatsapp
+
+whatsapp:
+  verify_token: change-me-verify-token
+  app_secret: change-me-app-secret
+  access_token: change-me-access-token
+  phone_number_id: ""
+  # Only these WhatsApp numbers may create/update profiles (E.164, digits only also ok)
+  allowlist:
+    - "919950085843"
+
+identity:
+  # Prefer parsed phone field; fall back to WhatsApp sender
+  match_field: phone
+  fallback_to_sender: true
+
+# Structured text template (no AI). First keyword line selects template.
+templates:
+  WORKER:
+    required:
+      - name
+      - phone
+      - skill
+    optional:
+      - experience_years
+      - city
+      - preferred_country
+      - passport
+      - email
+    map:
+      name: full_name
+      phone: mobile
+      skill: primary_skill
+      experience_years: years_experience
+      city: city
+      preferred_country: preferred_country
+      passport: passport_number
+      email: email
+
+# Media captions: "passport_photo", "trade_certificate", "resume", etc.
+# Accept image/*, application/pdf, and common document types from WhatsApp.
+attachments:
+  max_bytes: 10485760 # 10 MB
+  allowed_mime:
+    - image/jpeg
+    - image/png
+    - image/webp
+    - application/pdf
+  slots:
+    passport_photo:
+      profile_field: documents.passport_photo
+      accept: [image/jpeg, image/png, image/webp]
+    trade_certificate:
+      profile_field: documents.trade_certificate
+      accept: [image/jpeg, image/png, image/webp, application/pdf]
+    experience_certificate:
+      profile_field: documents.experience_certificate
+      accept: [image/jpeg, image/png, image/webp, application/pdf]
+    resume:
+      profile_field: documents.resume
+      accept: [application/pdf]
+    aadhaar:
+      profile_field: documents.aadhaar
+      accept: [image/jpeg, image/png, image/webp, application/pdf]
+
+storage:
+  # Local disk for demo; swap driver to "http" to upload via profile API
+  driver: local
+  local:
+    dir: ./data/uploads
+
+api:
+  # Set enabled: true and base_url when SafeWork API is ready
+  enabled: false
+  base_url: https://safeworkglobal.com/api
+  auth_header: Authorization
+  auth_scheme: Bearer
+  token: change-me-api-token
+  find_path: /workers?phone={phone}
+  create_path: /workers
+  update_path: /workers/{id}
+  # When enabled + storage.driver=http, POST multipart here
+  upload_path: /workers/{id}/documents
+
+# When api.enabled is false, keep profiles in ./data/store.json
+local_store:
+  path: ./data/store.json
+
+replies:
+  created: "✅ Worker profile created ({id}). Attach docs with caption: passport_photo | trade_certificate | resume"
+  updated: "✅ Worker profile updated ({id})."
+  attachment_saved: "✅ Saved {slot} for {phone}."
+  invalid: "❌ Missing required: {fields}. Send:\nWORKER\nname: ...\nphone: ...\nskill: ..."
+  unauthorized: "❌ This number is not allowed to sync worker profiles."
+  unsupported_media: "❌ Unsupported file type for {slot}. Allowed: {types}"
+  help: "Send worker details as:\nWORKER\nname: Ramesh Kumar\nphone: 9876543210\nskill: Welding\n\nThen send photos/PDFs with caption passport_photo, trade_certificate, or resume."
