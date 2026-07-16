@@ -1,12 +1,28 @@
 # WhatsApp → Profile Sync Plugin
 
+[![CI](https://github.com/Kailash-dev/whatsapp-profile-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Kailash-dev/whatsapp-profile-sync/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](./package.json)
+
 Configurable webhook plugin that turns **structured WhatsApp messages** (plus photos / certificates / PDFs) into **create-or-update profile** calls.
 
-- No AI / OCR / RPA
+Built for [SafeWork Global](https://safeworkglobal.com) worker onboarding, and reusable for any product via YAML config.
+
+| | |
+|---|---|
+| **Entity (SafeWork)** | Workers only |
+| **Ingress** | WhatsApp Cloud API webhooks |
+| **Parsing** | Deterministic templates — no AI / OCR / RPA |
+| **Media** | Photos + PDFs via caption slots |
+| **Storage** | Local JSON + files, or remote profile API |
+
+### Highlights
+
 - Deterministic `key: value` templates
 - Media slots via caption (`passport_photo`, `trade_certificate`, …)
 - SafeWork Global ships with a **worker-only** preset
 - Anyone else can copy `config/generic.example.yaml` and remap fields
+- Allowlisted senders, HMAC signature verification, idempotent message handling
 
 ## How staff send data
 
